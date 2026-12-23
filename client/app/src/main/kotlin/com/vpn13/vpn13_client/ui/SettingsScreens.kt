@@ -171,6 +171,11 @@ fun SettingsScreen(vm: MainViewModel, s: UiState, onBack: () -> Unit, openDiagno
                 Icon(Icons.AutoMirrored.Rounded.Logout, null); Spacer(Modifier.width(8.dp)); Text("خروج از حساب کاربری")
             }
 
+            SectionLabel("به‌روزرسانی")
+            SettingsCard(Icons.Rounded.SystemUpdate, p.success, "بررسی به‌روزرسانی برنامه",
+                "نسخه فعلی ${AppConfig.version}؛ اگر نسخه تازه‌ای باشد همین‌جا دانلود و نصب می‌شود.",
+                onClick = { UpdateCenter.requestCheck() })
+
             SectionLabel("درباره")
             GlassCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

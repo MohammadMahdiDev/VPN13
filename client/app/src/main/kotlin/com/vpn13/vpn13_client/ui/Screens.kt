@@ -66,6 +66,7 @@ fun Vpn13Root(vm: MainViewModel) {
     Vpn13Theme(dark = state.dark) {
         val snackbar = remember { SnackbarHostState() }
         LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
+        UpdateHost()
         Scaffold(containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, contentWindowInsets = WindowInsets(0)) { pad ->
             AmbientBackground(connected = state.connected && state.gate == Gate.Home) {
                 Box(Modifier.padding(pad)) {

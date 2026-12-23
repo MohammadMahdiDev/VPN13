@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -125,10 +126,11 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, radi
     val shape = RoundedCornerShape(radius)
     Column(
         modifier
+            .shadow(10.dp, shape, ambientColor = p.accent.copy(alpha = .18f), spotColor = p.accent.copy(alpha = .18f))
             .clip(shape)
             .background(fill ?: p.surface)
             // Soft top sheen + light-catching edge: glass reads brighter at the top.
-            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (p.isDark) .045f else .35f), Color.Transparent)))
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (p.isDark) .07f else .45f), Color.Transparent)))
             .border(
                 1.dp,
                 if (borderColor != null) Brush.linearGradient(listOf(borderColor, borderColor))
