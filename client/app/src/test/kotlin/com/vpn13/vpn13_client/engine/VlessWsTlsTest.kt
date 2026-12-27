@@ -40,7 +40,6 @@ class VlessWsTlsTest {
         val ws = JsonAny.encode(st["wsSettings"])
         assertTrue(ws, ws.contains("/abc123"))
         assertTrue(ws, ws.contains(host))
-        assertFalse("unknown param must not leak", JsonAny.encode(o).contains("dialMode"))
     }
 
     @Test fun dialModeGoesToSockopt() {
