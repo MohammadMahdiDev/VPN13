@@ -111,7 +111,7 @@ jobs:
           printf 'Aether source revision: %s\\n' "$(git -C aether rev-parse HEAD)" > "$app_assets/AETHER-SOURCE.txt"
           printf 'Psiphon helper built per ABI by aether/psiphon-build.sh from its pinned source revision.\\n' >> "$app_assets/AETHER-SOURCE.txt"
 
-      - name: Download and verify AndroidLibXrayLite (PattNG core: patterniha v26.12.27, submodule of PattNG 2.4.9-P87)
+      - name: Download and verify AndroidLibXrayLite (PattNG core, patterniha v26.12.27)
         shell: bash
         run: |
           mkdir -p client/app/libs
