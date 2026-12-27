@@ -42,4 +42,34 @@ class VlessWsTlsTest {
         assertTrue(ws, ws.contains(host))
         assertFalse("unknown param must not leak", JsonAny.encode(o).contains("dialMode"))
     }
+
+    @Test fun dialModeGoesToSockopt() {
+        val st = proxy()["streamSettings"].asJMap()!!
+        assertEquals("Decoy.example.com", st["sockopt"].asJMap()!!["dialMode"])
+    }
+
+    @Test fun dialModeWithoutFpGetsChrome() {
+        val noFp = link.replace("&fp=chrome", "")
+        val c = JsonAny.decode(EngineRouter.toXrayConfiguration(noFp)).asJMap()!!
+        val o = (c["outbounds"] as List<*>).map { it.asJMap()!! }.first { it["protocol"] == "vless" }
+        assertEquals("chrome", o["streamSettings"].asJMap()!!["tlsSettings"].asJMap()!!["fingerprint"])
+    }
+
+    @Test fun flatSettingsForNewCore() {
+        val c = JsonAny.decode(XrayFlat.migrate(EngineRouter.toXrayConfiguration(link))).asJMap()!!
+        val o = (c["outbounds"] as List<*>).map { it.asJMap()!! }.first { it["protocol"] == "vless" }
+        val s = o["settings"].asJMap()!!
+        assertFalse(s.containsKey("vnext"))
+        assertFalse(s.containsKey("servers"))
+        assertEquals("188.114.99.0", s["address"])
+        assertEquals(443L, (s["port"] as Number).toLong())
+        assertEquals(uuid, s["id"])
+        assertEquals("none", s["encryption"])
+    }
+
+    @Test fun flatSettingsForServersList() {
+        val s = jmap("servers" to mutableListOf<Any?>(jmap("address" to "1.2.3.4", "port" to 8388, "method" to "aes-128-gcm", "password" to "x", "users" to null)), "vnext" to null)
+        XrayFlat.flattenSettings(s)
+        assertEquals(mapOf("address" to "1.2.3.4", "port" to 8388, "method" to "aes-128-gcm", "password" to "x"), s.toMap())
+    }
 }

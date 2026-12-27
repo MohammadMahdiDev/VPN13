@@ -209,6 +209,21 @@ abstract class ProfileUrl(val url: String) {
         "mux" to jmap("enabled" to false, "concurrency" to 8),
     )
 
+    /**
+     * PattNG link params: `dialMode` (e.g. Decoy222...) and `tcpUserTimeout` (ms) go to
+     * streamSettings.sockopt. Decoy222 embed needs a uTLS fingerprint, so a TLS link
+     * without `fp` gets chrome.
+     */
+    protected fun applyPattSockopt(q: Map<String, String>) {
+        val dial = q["dialMode"]?.trim().orEmpty()
+        val tut = q["tcpUserTimeout"]?.trim()?.toIntOrNull()
+        if (dial.isEmpty() && tut == null) return
+        val so = streamSettingsBuilder.sockopt ?: jmap().also { streamSettingsBuilder.sockopt = it }
+        if (dial.isNotEmpty()) so["dialMode"] = dial
+        if (tut != null && tut > 0) so["tcpUserTimeout"] = tut
+        if (dial.isNotEmpty()) streamSettingsBuilder.tlsSettings?.let { if ((it["fingerprint"] as? String).isNullOrEmpty()) it["fingerprint"] = "chrome" }
+    }
+
     protected fun nullSettings(vararg pairs: Pair<String, Any?>): JMap {
         val base = jmap("vnext" to null, "servers" to null, "response" to null, "network" to null, "address" to null, "port" to null,
             "domainStrategy" to null, "redirect" to null, "userLevel" to null, "inboundTag" to null, "secretKey" to null, "peers" to null)
@@ -235,6 +250,7 @@ class VlessUrl(url: String) : ProfileUrl(url) {
         val sni = populateTransportSettings(q["type"] ?: "tcp", q["headerType"], q["host"], q["path"], q["seed"], q["quicSecurity"], q["key"], q["mode"], q["serviceName"], q["extra"])
         populateTlsSettings(q["security"] ?: "", allowInsecure, q["sni"] ?: sni, q["fp"] ?: streamSettingsBuilder.tlsFingerprint, q["alpn"],
             q["pbk"] ?: "", q["sid"] ?: "", q["spx"] ?: "", q["pcs"] ?: q["pinnedPeerCertSha256"], q["vcn"] ?: q["verifyPeerCertByName"])
+        applyPattSockopt(q)
     }
     override val address get() = uri.host
     override val port get() = if (uri.hasPort) uri.port else 443
@@ -287,6 +303,7 @@ class TrojanUrl(url: String) : ProfileUrl(url) {
             val sni = populateTransportSettings(q["type"] ?: "tcp", q["headerType"], q["host"], q["path"], q["seed"], q["quicSecurity"], q["key"], q["mode"], q["serviceName"], q["extra"])
             populateTlsSettings(q["security"] ?: "tls", allowInsecure, q["sni"] ?: sni, streamSettingsBuilder.tlsFingerprint ?: "randomized", q["alpn"], null, null, null,
                 q["pcs"] ?: q["pinnedPeerCertSha256"], q["vcn"] ?: q["verifyPeerCertByName"])
+            applyPattSockopt(q)
             flow = q["flow"] ?: ""
         } else {
             populateTlsSettings("tls", allowInsecure, "", streamSettingsBuilder.tlsFingerprint ?: "randomized", null, null, null, null)

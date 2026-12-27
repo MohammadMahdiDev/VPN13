@@ -151,7 +151,7 @@ class XrayVpnService : VpnService(), CoreCallbackHandler {
             val core = Libv2ray.newCoreController(this)
             controller = core
             val xrayStartedAt = android.os.SystemClock.elapsedRealtime()
-            core.startLoop(config, established.fd)
+            core.startLoop(com.vpn13.vpn13_client.engine.XrayFlat.migrate(config), established.fd)
             val xrayStartMs = android.os.SystemClock.elapsedRealtime() - xrayStartedAt
             DiagnosticsStore.record(applicationContext, "xray_started", "duration_ms=$xrayStartMs")
             android.util.Log.i("VPN13-Startup", "TIMING xray_start_ms=$xrayStartMs total_ms=${android.os.SystemClock.elapsedRealtime() - startupAt}")

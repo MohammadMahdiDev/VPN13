@@ -74,7 +74,7 @@ object VpnEngine {
                     pingEnvironmentInitialized = true
                 }
             }
-            Libv2ray.measureOutboundDelay(config, url)
+            Libv2ray.measureOutboundDelay(com.vpn13.vpn13_client.engine.XrayFlat.migrate(config), url)
         }
         if (delay < 0) error("پاسخی از سرور دریافت نشد.")
         return delay.toInt()

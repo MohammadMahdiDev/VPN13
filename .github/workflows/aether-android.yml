@@ -111,14 +111,14 @@ jobs:
           printf 'Aether source revision: %s\\n' "$(git -C aether rev-parse HEAD)" > "$app_assets/AETHER-SOURCE.txt"
           printf 'Psiphon helper built per ABI by aether/psiphon-build.sh from its pinned source revision.\\n' >> "$app_assets/AETHER-SOURCE.txt"
 
-      - name: Download and verify AndroidLibXrayLite
+      - name: Download and verify AndroidLibXrayLite (PattNG core: patterniha v26.12.27, submodule of PattNG 2.4.9-P87)
         shell: bash
         run: |
           mkdir -p client/app/libs
           curl --fail --location --retry 3 \
-            "https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.10.31/libv2ray.aar" \
+            "https://github.com/patterniha/AndroidLibXrayLite/releases/download/v26.12.27/libv2ray.aar" \
             --output client/app/libs/libv2ray.aar
-          echo "2efdf731b1ed624eb1cb0d5a4d0aa95c0672e89f9702226d1ba2dc90308630b6  client/app/libs/libv2ray.aar" | sha256sum --check -
+          echo "b3de4fd0ba66d2d4a0cff38cb9cf3e2e4a4bafd372106be0cc04d4bf1b7826b8  client/app/libs/libv2ray.aar" | sha256sum --check -
 
       - name: Verify committed launcher icons and brand assets
         working-directory: client/app/src/main/res
