@@ -47,10 +47,10 @@ data class Palette(
 
 val DarkPalette = Palette(
     isDark = true,
-    bg = Color(0xFF080B14), bgGlowA = Color(0xFF2A2366), bgGlowB = Color(0xFF0B4048),
-    surface = Color(0x14FFFFFF), surfaceStrong = Color(0x22FFFFFF), border = Color(0x1FFFFFFF),
-    ink = Color(0xFFF2F4FA), inkMuted = Color(0xFFA3AABD), inkFaint = Color(0xFF6B7287),
-    accent = Color(0xFF8A7DFF), accent2 = Color(0xFF38E1D0), success = Color(0xFF3BEAAA),
+    bg = Color(0xFF05070F), bgGlowA = Color(0xFF34208A), bgGlowB = Color(0xFF00505C),
+    surface = Color(0x12FFFFFF), surfaceStrong = Color(0x1FFFFFFF), border = Color(0x1AFFFFFF),
+    ink = Color(0xFFF5F6FC), inkMuted = Color(0xFFA8AFC4), inkFaint = Color(0xFF6E7590),
+    accent = Color(0xFF7C6CFF), accent2 = Color(0xFF22D3EE), success = Color(0xFF34F5B0),
     warning = Color(0xFFF5B454), danger = Color(0xFFFF7A7A),
     inscription = Color(0xFFE8BC63), inscriptionFill = Color(0x12F4E7CF),
     download = Color(0xFF3DDCCB), upload = Color(0xFF8E9BFF),
@@ -58,10 +58,10 @@ val DarkPalette = Palette(
 
 val LightPalette = Palette(
     isDark = false,
-    bg = Color(0xFFF4F6FB), bgGlowA = Color(0xFFDDE2FF), bgGlowB = Color(0xFFD3F5EF),
-    surface = Color(0xCCFFFFFF), surfaceStrong = Color(0xFFEDEFF6), border = Color(0x1A0F172A),
+    bg = Color(0xFFF5F6FB), bgGlowA = Color(0xFFE2DDFF), bgGlowB = Color(0xFFCDF3F6),
+    surface = Color(0xE6FFFFFF), surfaceStrong = Color(0xFFEEF0F7), border = Color(0x140F172A),
     ink = Color(0xFF0F172A), inkMuted = Color(0xFF4B5468), inkFaint = Color(0xFF8A92A6),
-    accent = Color(0xFF4F5BD5), accent2 = Color(0xFF0FB5A4), success = Color(0xFF0E9F6E),
+    accent = Color(0xFF5B4CF0), accent2 = Color(0xFF0891B2), success = Color(0xFF059669),
     warning = Color(0xFFB7700C), danger = Color(0xFFD03B3B),
     inscription = Color(0xFF9A6A14), inscriptionFill = Color(0xFFFFFCF6),
     download = Color(0xFF0FB5A4), upload = Color(0xFF4F5BD5),

@@ -80,9 +80,9 @@ fun AmbientBackground(connected: Boolean, content: @Composable BoxScope.() -> Un
     val p = LocalPalette.current
     val glow by animateColorAsState(if (connected) p.success.copy(alpha = if (p.isDark) .30f else .22f) else p.bgGlowA.copy(alpha = if (p.isDark) .70f else .75f), tween(1200), label = "glow")
     val glowC by animateColorAsState(if (connected) p.accent2.copy(alpha = .28f) else p.accent.copy(alpha = if (p.isDark) .22f else .16f), tween(1200), label = "glowC")
-    val t = rememberInfiniteTransition(label = "aurora")
-    val drift by t.animateFloat(0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Reverse), label = "drift")
-    val twinkle by t.animateFloat(0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Reverse), label = "tw")
+    // Static aurora: no per-frame redraw of the whole screen (smooth on mid-range phones).
+    val drift = .5f
+    val twinkle = .35f
     val stars = remember {
         val rnd = java.util.Random(13)
         List(46) { floatArrayOf(rnd.nextFloat(), rnd.nextFloat() * .62f, .6f + rnd.nextFloat() * 1.4f, rnd.nextFloat()) }
@@ -126,7 +126,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, radi
     val shape = RoundedCornerShape(radius)
     Column(
         modifier
-            .shadow(10.dp, shape, ambientColor = p.accent.copy(alpha = .18f), spotColor = p.accent.copy(alpha = .18f))
+            .shadow(if (p.isDark) 6.dp else 14.dp, shape, ambientColor = p.accent.copy(alpha = if (p.isDark) .22f else .10f), spotColor = p.accent.copy(alpha = if (p.isDark) .22f else .14f))
             .clip(shape)
             .background(fill ?: p.surface)
             // Soft top sheen + light-catching edge: glass reads brighter at the top.
@@ -243,10 +243,14 @@ fun PowerButton(mode: PowerMode, enabled: Boolean, cancellable: Boolean, waiting
     val working = mode == PowerMode.Working
     val tint by animateColorAsState(if (connected) p.success else p.accent, tween(500), label = "tint")
     val tint2 by animateColorAsState(if (connected) p.accent2 else p.accent2, tween(500), label = "tint2")
-    val infinite = rememberInfiniteTransition(label = "power")
-    val spin by infinite.animateFloat(0f, 360f, infiniteRepeatable(tween(if (working) 1100 else 9000, easing = LinearEasing)), label = "spin")
-    val wave by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "wave")
-    val pulse by infinite.animateFloat(.6f, 1f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse")
+    // Idle: fully static (no frame loop). Working/connected: light infinite animations only.
+    var spin = 0f; var wave = 0f; var pulse = 1f
+    if (working || connected) {
+        val infinite = rememberInfiniteTransition(label = "power")
+        spin = infinite.animateFloat(0f, 360f, infiniteRepeatable(tween(if (working) 1100 else 12000, easing = LinearEasing)), label = "spin").value
+        wave = infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "wave").value
+        pulse = infinite.animateFloat(.65f, 1f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse").value
+    }
     val glowAlpha by animateFloatAsState(if (connected) 1f else if (working) .65f else .3f, tween(700), label = "glowA")
     val icon = when { waiting -> Icons.Rounded.HourglassTop; cancellable -> Icons.Rounded.Close; else -> Icons.Rounded.PowerSettingsNew }
 
@@ -452,4 +456,44 @@ fun protocolLabel(config: String, name: String, description: String?): String {
         has("wireguard") -> "WG"
         else -> "V13"
     }
+}
+
+
+/** Status capsule: coloured dot + label; the colour tells the state at a glance. */
+@Composable
+fun StatusPill(text: String, color: Color, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val c by animateColorAsState(color, tween(450), label = "pill")
+    Row(
+        modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = if (p.isDark) .14f else .10f))
+            .border(1.dp, c.copy(alpha = .38f), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(c))
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = c, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+/** Small rounded info chip (ping, protocol, …). */
+@Composable
+fun InfoChip(text: String, modifier: Modifier = Modifier, color: Color? = null) {
+    val p = LocalPalette.current
+    Text(
+        text, color = color ?: p.inkMuted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
+        style = androidx.compose.ui.text.TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
+        modifier = modifier.clip(RoundedCornerShape(50)).background(p.surfaceStrong).border(1.dp, p.border, RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+    )
+}
+
+/** Round glass icon button used in the top bar. */
+@Composable
+fun GlassIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, tint: Color, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Box(
+        Modifier.size(42.dp).clip(CircleShape).background(p.surface).border(1.dp, p.border, CircleShape)
+            .clickable(onClick = onClick).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp)) }
 }

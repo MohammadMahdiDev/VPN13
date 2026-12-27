@@ -84,31 +84,35 @@ private suspend fun downloadApk(ctx: Context, url: String, onProgress: (Float) -
             val file = File(dir, "vpn13-update.apk")
             body.byteStream().use { input ->
                 file.outputStream().use { out ->
-                    val buf = ByteArray(64 * 1024); var done = 0L
+                    val buf = ByteArray(64 * 1024); var done = 0L; var lastPct = -1
                     while (true) {
                         val n = input.read(buf); if (n < 0) break
                         out.write(buf, 0, n); done += n
-                        if (total > 0) withContext(Dispatchers.Main) { onProgress(done.toFloat() / total) }
+                        val pct = if (total > 0) (done * 100 / total).toInt() else -1
+                        if (pct != lastPct && pct >= 0) { lastPct = pct; withContext(Dispatchers.Main) { onProgress(done.toFloat() / total) } }
                     }
                 }
             }
+            if (total > 0 && file.length() != total) return@withContext null
             file
         }
     }
 
-private fun installApk(ctx: Context, file: File) {
+/** Opens the system installer; returns false when the user must first allow installs from this app. */
+private fun installApk(ctx: Context, file: File): Boolean {
     if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
         ctx.startActivity(
             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
-        return
+        return false
     }
     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
     ctx.startActivity(
         Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     )
+    return true
 }
 
 /** Auto-checks once on launch (silent on failure); manual checks via UpdateCenter.requestCheck(). */
@@ -120,6 +124,8 @@ fun UpdateHost() {
     var progress by remember { mutableStateOf<Float?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var dismissed by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<String?>(null) }
+    var downloaded by remember { mutableStateOf<File?>(null) }
 
     fun check(manual: Boolean) {
         scope.launch {
@@ -148,6 +154,10 @@ fun UpdateHost() {
                         Spacer(Modifier.height(8.dp))
                         Text(r.notes, fontSize = 12.sp, maxLines = 6)
                     }
+                    failed?.let {
+                        Spacer(Modifier.height(10.dp))
+                        Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    }
                     progress?.let { p ->
                         Spacer(Modifier.height(14.dp))
                         LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
@@ -160,15 +170,25 @@ fun UpdateHost() {
                 TextButton(
                     enabled = progress == null,
                     onClick = {
+                        failed = null
+                        val ready = downloaded
+                        if (ready != null && ready.exists()) {
+                            if (installApk(ctx, ready)) dismissed = true
+                            else failed = "اجازه «نصب برنامه‌های ناشناس» را برای VPN13 بدهید و برگردید، سپس «نصب» را بزنید."
+                            return@TextButton
+                        }
                         progress = 0f
                         scope.launch {
                             val file = runCatching { downloadApk(ctx, r.apkUrl) { progress = it } }.getOrNull()
                             progress = null
-                            if (file != null) { dismissed = true; installApk(ctx, file) }
-                            else message = "دانلود به‌روزرسانی ناموفق بود."
+                            if (file != null) {
+                                downloaded = file
+                                if (installApk(ctx, file)) dismissed = true
+                                else failed = "اجازه «نصب برنامه‌های ناشناس» را برای VPN13 بدهید و برگردید، سپس «نصب» را بزنید."
+                            } else failed = "دانلود ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کنید."
                         }
                     },
-                ) { Text("دانلود و نصب", fontWeight = FontWeight.Black) }
+                ) { Text(when { downloaded != null -> "نصب"; failed != null -> "تلاش دوباره"; else -> "دانلود و نصب" }, fontWeight = FontWeight.Black) }
             },
             dismissButton = {
                 TextButton(enabled = progress == null, onClick = { dismissed = true }) { Text("بعداً") }

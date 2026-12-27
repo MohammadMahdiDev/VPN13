@@ -237,44 +237,54 @@ private fun HomeScreen(vm: MainViewModel, s: UiState, openSettings: () -> Unit, 
     }
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        // Top bar: brand + status (start/right), settings + theme + flag (end/left).
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BrandMark(42.dp)
-            Spacer(Modifier.width(8.dp))
+        // Top bar: brand (start/right), theme + settings + flag (end/left).
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            BrandMark(40.dp)
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Wordmark(19f)
-                val dot by animateColorAsState(if (s.connected) p.success else if (s.canCancel || s.phase != VpnPhase.Disconnected) p.warning else p.inkFaint, label = "dot")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (s.connected) "آنلاین" else if (s.canCancel || s.phase == VpnPhase.Connecting) "در حال اتصال" else if (s.phase == VpnPhase.Disconnecting) "در حال قطع" else "آفلاین",
-                        color = p.inkMuted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                }
+                Wordmark(20f)
+                Text("اتصال امن و خصوصی", color = p.inkFaint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
-            IconButton(openSettings) { Icon(Icons.Rounded.Tune, "تنظیمات", tint = p.ink) }
-            IconButton(vm::toggleDark) { Icon(if (s.dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, "تغییر تم", tint = p.accent) }
+            GlassIconButton(if (s.dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, "تغییر تم", p.accent, vm::toggleDark)
+            Spacer(Modifier.width(8.dp))
+            GlassIconButton(Icons.Rounded.Tune, "تنظیمات", p.ink, openSettings)
+            Spacer(Modifier.width(10.dp))
             FlagBadge()
         }
         PullToRefreshBox(isRefreshing = s.refreshing, onRefresh = vm::refreshServers, modifier = Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
                 InscriptionBand()
-                Spacer(Modifier.height(18.dp))
-                Text(if (s.connected) "ترافیک شما رمزنگاری شده است" else "وضعیت تونل", color = if (s.connected) p.success else p.inkMuted, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
-                AnimatedContent(statusLabel, transitionSpec = { (fadeIn() + slideInVertically { it / 3 }) togetherWith (fadeOut() + slideOutVertically { -it / 3 }) }, label = "status") {
-                    Text(it, color = p.ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                }
-                Spacer(Modifier.height(10.dp))
-                PowerButton(
-                    mode = if (s.connected) PowerMode.Connected else if (s.canCancel || s.waiting) PowerMode.Working else PowerMode.Idle,
-                    enabled = !s.waiting && s.selected != null, cancellable = s.canCancel && !s.connected, waiting = s.waiting,
-                    onClick = vm::onPowerTap,
-                )
-                Text(durationText(elapsed), color = if (s.connected) p.ink else p.inkFaint, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, style = Ltr, letterSpacing = 1.sp)
-                Text(if (s.connectionPingMs == null) "مدت اتصال" else "مدت اتصال • پینگ \u2066${s.connectionPingMs} ms\u2069", color = p.inkMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
-                Text(hint, color = p.inkFaint, fontSize = 12.sp)
                 Spacer(Modifier.height(16.dp))
+                // Hero: the whole connection state in one card.
+                val stateColor = when {
+                    s.connected -> p.success
+                    s.canCancel || s.phase != VpnPhase.Disconnected || s.checkingHandshake -> p.warning
+                    else -> p.inkMuted
+                }
+                val heroGlow by animateColorAsState(if (s.connected) p.success else if (s.canCancel || s.waiting) p.accent else p.accent.copy(alpha = .5f), tween(600), label = "hero")
+                GlassCard(Modifier.fillMaxWidth(), radius = 32.dp, padding = 20.dp,
+                    fill = if (p.isDark) Color(0x0FFFFFFF) else Color(0xF2FFFFFF),
+                    borderColor = heroGlow.copy(alpha = .35f)) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        AnimatedContent(statusLabel, transitionSpec = { (fadeIn() + slideInVertically { it / 3 }) togetherWith (fadeOut() + slideOutVertically { -it / 3 }) }, label = "status") {
+                            StatusPill(it, stateColor)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        PowerButton(
+                            mode = if (s.connected) PowerMode.Connected else if (s.canCancel || s.waiting) PowerMode.Working else PowerMode.Idle,
+                            enabled = !s.waiting && s.selected != null, cancellable = s.canCancel && !s.connected, waiting = s.waiting,
+                            onClick = vm::onPowerTap, size = 200.dp,
+                        )
+                        Text(durationText(elapsed), color = if (s.connected) p.ink else p.inkFaint, fontSize = 34.sp, fontWeight = FontWeight.Black, style = Ltr, letterSpacing = 1.5.sp)
+                        Text(if (s.connected) "ترافیک شما رمزنگاری شده است" else hint, color = if (s.connected) p.success else p.inkMuted, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        if (s.connected && s.connectionPingMs != null) {
+                            Spacer(Modifier.height(10.dp))
+                            InfoChip("پینگ \u2066${s.connectionPingMs} ms\u2069", color = pingColor(s.connectionPingMs))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
                 ServerCard(s) { sheet = true }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

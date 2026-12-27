@@ -40,6 +40,8 @@ android {
         targetSdk = 35
         versionCode = vpnVersionCode
         versionName = vpnVersionName
+        // Only Persian/English resources: drops dozens of unused AndroidX translations.
+        resourceConfigurations += listOf("fa", "en")
         buildConfigField("String", "SERVERS_URL", "\"https://script.google.com/macros/s/AKfycbyweBnmlmUIpqNN5D1-GdUxH7hqxj7FpEbwVhHkkat4ecczIml45SpqYSH3Icp49mNNBA/exec\"")
     }
 

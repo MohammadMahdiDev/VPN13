@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: aether-android-${{ github.ref }}
@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
-          git clone --depth 1 --branch my-releases --recurse-submodules https://github.com/patterniha/PattNG.git "$RUNNER_TEMP/PattNG"
+          git clone --depth 1 --branch 2.4.9-P87 --recurse-submodules https://github.com/patterniha/PattNG.git "$RUNNER_TEMP/PattNG"
           cd "$RUNNER_TEMP/PattNG"
           bash compile-aether.sh
 
@@ -116,9 +116,9 @@ jobs:
         run: |
           mkdir -p client/app/libs
           curl --fail --location --retry 3 \
-            "https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.10.31/libv2ray.aar" \
+            "https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.12.22/libv2ray.aar" \
             --output client/app/libs/libv2ray.aar
-          echo "2efdf731b1ed624eb1cb0d5a4d0aa95c0672e89f9702226d1ba2dc90308630b6  client/app/libs/libv2ray.aar" | sha256sum --check -
+          echo "6dd2e2a0d7a07713790b96109020667594db920153c5a0e924a7dbfa166330e0  client/app/libs/libv2ray.aar" | sha256sum --check -
 
       - name: Verify committed launcher icons and brand assets
         working-directory: client/app/src/main/res
@@ -167,6 +167,7 @@ jobs:
           export VPN13_VERSION_NAME="1.2.${GITHUB_RUN_NUMBER}"
           export VPN13_VERSION_CODE="$((3000 + GITHUB_RUN_NUMBER))"
           echo "Building VPN13 ${VPN13_VERSION_NAME} (${VPN13_VERSION_CODE})"
+          echo "VPN13_VERSION_NAME=${VPN13_VERSION_NAME}" >> "$GITHUB_ENV"
           ./gradlew --no-daemon :app:assembleRelease
 
       - name: Verify APK signature and native payload
@@ -202,3 +203,19 @@ jobs:
           path: client/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish GitHub Release (arm64 for in-app update)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/kotlin-rewrite'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT=client/app/build/outputs/apk/release
+          TAG="v${VPN13_VERSION_NAME}"
+          cp "$OUT/app-arm64-v8a-release.apk" "VPN13-${VPN13_VERSION_NAME}-arm64-v8a.apk"
+          cp "$OUT/app-universal-release.apk" "VPN13-${VPN13_VERSION_NAME}-universal.apk"
+          ls -l VPN13-*.apk
+          NOTES="$(git log -1 --pretty=%B | head -c 600)"
+          gh release create "$TAG" "VPN13-${VPN13_VERSION_NAME}-arm64-v8a.apk" "VPN13-${VPN13_VERSION_NAME}-universal.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "VPN13 ${VPN13_VERSION_NAME}" --notes "$NOTES" --latest
