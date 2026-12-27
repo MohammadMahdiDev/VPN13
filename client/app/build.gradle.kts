@@ -36,7 +36,7 @@ android {
 
     defaultConfig {
         applicationId = "com.vpn13.vpn13_client"
-        minSdk = 24
+        minSdk = 29
         targetSdk = 35
         versionCode = vpnVersionCode
         versionName = vpnVersionName
