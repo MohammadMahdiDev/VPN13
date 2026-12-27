@@ -116,9 +116,9 @@ jobs:
         run: |
           mkdir -p client/app/libs
           curl --fail --location --retry 3 \
-            "https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.12.22/libv2ray.aar" \
+            "https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.10.31/libv2ray.aar" \
             --output client/app/libs/libv2ray.aar
-          echo "6dd2e2a0d7a07713790b96109020667594db920153c5a0e924a7dbfa166330e0  client/app/libs/libv2ray.aar" | sha256sum --check -
+          echo "2efdf731b1ed624eb1cb0d5a4d0aa95c0672e89f9702226d1ba2dc90308630b6  client/app/libs/libv2ray.aar" | sha256sum --check -
 
       - name: Verify committed launcher icons and brand assets
         working-directory: client/app/src/main/res
